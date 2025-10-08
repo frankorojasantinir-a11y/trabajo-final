@@ -1,0 +1,342 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manny Pacquiao - Leyenda del Boxeo</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #0C0A00;
+            color: #FFFFFF;
+            font-family: 'Arial', sans-serif;
+            line-height: 1.6;
+        }
+
+        /* Contenedor para cada plana */
+        .page {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+            animation: fadeIn 1s ease-in;
+            display: none; /* Ocultar todas las planas por defecto */
+        }
+
+        .page.active {
+            display: flex; /* Mostrar solo la plana activa */
+        }
+
+        /* Estilos para la biografía */
+        .bio-section {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 2rem;
+            border-radius: 10px;
+            text-align: justify;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        /* Estilos para la sección de momentos destacados */
+        .highlights-section {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .highlight {
+            background-color: rgba(255, 255, 255, 0.1);
+            padding: 1.5rem;
+            border-radius: 8px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .highlight:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 4px 15px rgba(255, 255, 255, 0.2);
+        }
+
+        /* Estilos para la sección de títulos */
+        .titles-section {
+            background-color: rgba(255, 255, 255, 0.05);
+            padding: 2rem;
+            border-radius: 10px;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .titles-section ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        .titles-section li {
+            margin: 0.5rem 0;
+            padding: 1rem;
+            background-color: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+        }
+
+        /* Estilos para los botones de navegación */
+        .nav-btn {
+            background-color: #880808;
+            color: #FFFFFF;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            font-size: 1rem;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: background-color 0.3s ease, transform 0.2s ease;
+            margin: 1rem 0;
+        }
+
+        .nav-btn:hover {
+            background-color: #a01010;
+            transform: scale(1.05);
+        }
+
+        .nav-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Estilos para las imágenes */
+        .section-image {
+            margin: 2rem 0;
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+        }
+
+        /* Animación de entrada */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Diseño responsivo */
+        @media (max-width: 768px) {
+            .page {
+                padding: 1rem;
+            }
+
+            .bio-section, .highlights-section, .titles-section {
+                padding: 1.5rem;
+            }
+
+            h1 {
+                font-size: 2rem;
+            }
+
+            .section-image {
+                margin: 1.5rem 0;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.5rem;
+            }
+
+            .nav-btn {
+                padding: 0.6rem 1rem;
+                font-size: 0.9rem;
+            }
+
+            .section-image {
+                margin: 1rem 0;
+            }
+        }
+
+        /* Soporte para drag-and-drop en momentos destacados */
+        .highlight.draggable {
+            cursor: move;
+        }
+
+        .highlight.dragging {
+            opacity: 0.5;
+            transform: scale(0.98);
+        }
+    </style>
+</head>
+<body>
+    <!-- Plana de Biografía -->
+    <div class="page active" id="bio">
+        <section class="bio-section">
+            <h1>Manny Pacquiao</h1>
+            <h2>Biografía</h2>
+            <p>
+                Emmanuel "Manny" Dapidran Pacquiao, nacido el 17 de diciembre de 1978 en Kibawe, Bukidnon, Filipinas, es uno de los boxeadores más legendarios de la historia del deporte. Proveniente de un origen humilde, Pacquiao creció en la pobreza extrema en General Santos City, donde trabajó como vendedor ambulante y enfrentó innumerables desafíos antes de convertirse en un ícono global. Su viaje al estrellato comenzó a los 14 años cuando huyó de casa para perseguir su sueño en el boxeo.
+            </p>
+            <p>
+                Conocido como "Pac-Man", Pacquiao revolucionó el boxeo al convertirse en el único peleador de la historia en ganar títulos mundiales en ocho divisiones diferentes, desde peso mosca hasta peso welter. Su estilo agresivo, velocidad relámpago y corazón inquebrantable lo han convertido en una figura inspiradora no solo en el ring, sino también fuera de él como cantante, actor, político y filántropo. Ha sido miembro de la Cámara de Representantes de Filipinas y candidato presidencial, demostrando su compromiso con su nación.
+            </p>
+            <p>
+                Más allá de sus logros atléticos, Pacquiao es un devoto cristiano evangélico y ha fundado organizaciones benéficas para ayudar a los pobres, reflejando los valores de humildad y servicio que lo definen. Su legado trasciende el deporte, simbolizando la perseverancia y la fe inquebrantable.
+            </p>
+            <img src="manny pacquiao. biografia.jpg" alt="Manny Pacquiao Biografía" class="section-image">
+            <button class="nav-btn" onclick="showPage('highlights')">Ver Momentos Destacados</button>
+        </section>
+    </div>
+
+    <!-- Plana de Momentos Destacados -->
+    <div class="page" id="highlights">
+        <section class="highlights-section">
+            <h2>Momentos Destacados</h2>
+            <div class="highlight" draggable="true">
+                <h3>Victoria sobre Ricky Hatton (2009)</h3>
+                <p>En una de las peleas más icónicas, Pacquiao destruyó al invicto Ricky Hatton en la segunda ronda, ganando el título welter de la WBC y consolidándose como uno de los mejores libra por libra.</p>
+            </div>
+            <div class="highlight" draggable="true">
+                <h3>Thrilla in Manila vs. Márquez (2012)</h3>
+                <p>En la cuarta pelea contra Juan Manuel Márquez, Pacquiao sufrió un nocaut espectacular en el sexto round, un momento dramático que mostró la intensidad y rivalidad legendaria entre ambos.</p>
+            </div>
+            <div class="highlight" draggable="true">
+                <h3>Pelea del Siglo vs. Floyd Mayweather Jr. (2015)</h3>
+                <p>La pelea más esperada y lucrativa de la historia del boxeo. Aunque Pacquiao perdió por decisión unánime, el evento batió récords de ingresos y Pago Por Evento (PPV), confirmando a ambos como íconos culturales.</p>
+            </div>
+            <img src="manny.pelea.jpg" alt="Manny Pacquiao Pelea" class="section-image">
+            <button class="nav-btn" onclick="showPage('titles')">Ver Títulos</button>
+            <button class="nav-btn" onclick="showPage('bio')">Volver a Biografía</button>
+        </section>
+    </div>
+
+    <!-- Plana de Títulos -->
+    <div class="page" id="titles">
+        <section class="titles-section">
+            <h2>Títulos</h2>
+            <h3>Títulos Mundiales de Boxeo</h3>
+            <ul>
+                <li>Peso Mosca (112 lbs) - Campeón Mundial CMB (WBC) - 1998</li>
+                <li>Peso Supergallo (122 lbs) - Campeón Mundial FIB (IBF) - 2001</li>
+                <li>Peso Pluma (126 lbs) - Campeón Lineal y de The Ring - 2003</li>
+                <li>Peso Superpluma (130 lbs) - Campeón Mundial CMB (WBC) - 2008</li>
+                <li>Peso Ligero (135 lbs) - Campeón Mundial CMB (WBC) - 2008</li>
+                <li>Peso Superligero (140 lbs) - Campeón Lineal y de The Ring - 2009</li>
+                <li>Peso Wélter (147 lbs) - Campeón Mundial OMB (WBO) - 2009</li>
+                <li>Peso Superwélter (154 lbs) - Campeón Mundial CMB (WBC) - 2010</li>
+                <li>Peso Wélter (147 lbs) - Campeón Súper AMB (WBA) - 2019</li>
+            </ul>
+            <h3>Títulos y Cargos Ganados en su País (Fuera del Boxeo)</h3>
+            <ul>
+                <li>Senador de la República de Filipinas - Senador electo del Congreso filipino - 2016 – 2022</li>
+                <li>Miembro de la Cámara de Representantes - Representante del distrito de Sarangani - 2010 – 2016</li>
+                <li>Presidente del Partido PDP-Laban - Presidente de uno de los principales partidos políticos de Filipinas - 2020 – 2021</li>
+                <li>Jugador de Baloncesto Profesional - Jugador y entrenador en la Philippine Basketball Association (PBA) - 2014 – 2017</li>
+            </ul>
+            <img src="manny-pacquiao.titulos.jpg" alt="Manny Pacquiao Títulos" class="section-image">
+            <button class="nav-btn" onclick="showPage('highlights')">Volver a Momentos Destacados</button>
+        </section>
+    </div>
+
+    <script>
+        // Función para mostrar una plana específica
+        function showPage(pageId) {
+            const pages = document.querySelectorAll('.page');
+            pages.forEach(page => {
+                page.classList.remove('active');
+                if (page.id === pageId) {
+                    page.classList.add('active');
+                    page.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        }
+
+        // Manejo de eventos de teclado
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                alert('Presionaste la tecla Enter. ¡Acción activada! Inspirado en la tenacidad de Pac-Man.');
+            }
+        });
+
+        // Manejo de drag-and-drop para los momentos destacados
+        const highlights = document.querySelectorAll('.highlight');
+        highlights.forEach(highlight => {
+            highlight.addEventListener('dragstart', (e) => {
+                highlight.classList.add('dragging');
+                e.dataTransfer.setData('text/plain', highlight.innerHTML);
+                e.dataTransfer.setData('id', highlight.id || highlight.dataset.id || Math.random().toString());
+            });
+
+            highlight.addEventListener('dragend', () => {
+                highlight.classList.remove('dragging');
+            });
+
+            highlight.addEventListener('dragover', (e) => {
+                e.preventDefault();
+            });
+
+            highlight.addEventListener('drop', (e) => {
+                e.preventDefault();
+                const draggedData = e.dataTransfer.getData('text/plain');
+                const draggedId = e.dataTransfer.getData('id');
+                const dropTarget = e.target.closest('.highlight');
+                if (dropTarget && dropTarget !== highlight) {
+                    const tempHTML = dropTarget.innerHTML;
+                    dropTarget.innerHTML = draggedData;
+                    highlight.innerHTML = tempHTML;
+                }
+            });
+        });
+
+        // Validación dinámica (verificar si el contenido de una sección está vacío)
+        function validateSections() {
+            const sections = document.querySelectorAll('.bio-section, .highlight, .titles-section ul');
+            sections.forEach(section => {
+                const content = section.textContent.trim();
+                if (!content) {
+                    console.warn('Advertencia: Una sección está vacía.');
+                }
+            });
+        }
+
+        // Ejecutar validación al cargar la página
+        validateSections();
+    </script>
+</body>
+</html>
